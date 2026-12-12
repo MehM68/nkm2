@@ -120,6 +120,7 @@ main{padding:10px 0 60px}
 .tiny{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:12px;color:var(--mute)}
 .tiny label,.tiny button{font:inherit;font-size:12px;color:var(--mute);background:none;cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:3px 10px}.tiny label:hover,.tiny button:hover{color:var(--ink);border-color:var(--mute)}
 .evf{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}.evf[hidden]{display:none}
+.evf .to{font-size:13px;color:var(--mute)}
 .evf .fld{font-size:14px;min-height:36px;padding:5px 8px}.evf input[type=text]{flex:1 1 160px}.evf .chip{min-height:36px;padding:5px 12px}
 .fld{font:16px "JetBrains Mono",ui-monospace,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px}
 .rep{font-size:12px;display:flex;gap:5px;align-items:center;color:var(--mute)}
@@ -198,6 +199,8 @@ a.sl:hover{background:color-mix(in srgb,var(--sol) 15%,transparent)}
 .more{margin-top:8px}
 .sync textarea{width:100%;min-height:80px;font:13px ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px}
 .sync summary{cursor:pointer;color:var(--mute);font-size:14px}
+
+.fw{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:999}
 footer{padding:40px 0 48px;font-size:12px;color:var(--mute);border-top:1px solid var(--line);margin-top:40px}
 .fart{font:14px/1.2 "JetBrains Mono",ui-monospace,monospace;color:var(--mute);margin:0 -2px 22px auto;overflow:hidden;white-space:pre;width:fit-content;max-width:100%}
 footer p{margin:0 0 8px}footer b{color:var(--ink)}
@@ -323,7 +326,7 @@ function calendar() {
 }
 function dayList() {
   const ev = evOn(selDay); if (!ev.length) return '';
-  return '<ul class="dl">' + ev.map(e => '<li><span class="ty"><i class="t-' + e.ty + '"></i>' + esc(e.tm || 'all day') + '</span><span>' + esc(e.t) + '</span><button class="x" data-ex="' + esc(e.id) + '" aria-label="Remove ' + esc(e.t) + '">×</button></li>').join('') + '</ul>';
+  return '<ul class="dl">' + ev.map(e => '<li><span class="ty"><i class="t-' + e.ty + '"></i>' + esc(e.tm ? e.tm + (e.te ? '–' + e.te : '') : 'all day') + '</span><span>' + esc(e.t) + '</span><button class="x" data-ex="' + esc(e.id) + '" aria-label="Remove ' + esc(e.t) + '">×</button></li>').join('') + '</ul>';
 }
 // ---- apple calendar (.ics) ----
 function fromICS(txt) {
@@ -334,9 +337,10 @@ function fromICS(txt) {
     const ds = g('DTSTART'), sum = g('SUMMARY').replace(/\\([,;\\])/g, '$1').replace(/\\n/gi, ' '), rr = g('RRULE'), ru = g('UID'), uid = /@nkm2$/.test(ru) ? ru.replace(/@nkm2$/, '') : 'i-' + (ru || ds + sum).replace(/[^\w.-]/g, '').slice(0, 60);
     const m = ds.match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)\d*(Z)?)?/); if (!m || !sum || have.has(uid)) continue;
     let dt = m[4] ? (m[6] ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5])) : new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5])) : new Date(+m[1], m[2] - 1, +m[3]);
+    const me = g('DTEND').match(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)\d*(Z)?/), de = me ? (me[6] ? new Date(Date.UTC(+me[1], me[2] - 1, +me[3], +me[4], +me[5])) : new Date(+me[1], me[2] - 1, +me[3], +me[4], +me[5])) : null;
     const rep = /FREQ=WEEKLY/.test(rr) && !/INTERVAL=[2-9]/.test(rr);
     if (!rep && dt < cut) continue;
-    EV.push({id: uid, t: sum.slice(0, 120), d: dkey(dt), tm: m[4] ? pad(dt.getHours()) + ':' + pad(dt.getMinutes()) : '', ty: ['class', 'task', 'reminder'].includes(g('CATEGORIES').toLowerCase()) ? g('CATEGORIES').toLowerCase() : rep ? 'class' : 'reminder', rep: rep ? 1 : 0}); have.add(uid); n++;
+    EV.push({id: uid, t: sum.slice(0, 120), d: dkey(dt), tm: m[4] ? pad(dt.getHours()) + ':' + pad(dt.getMinutes()) : '', te: m[4] && de && dkey(de) === dkey(dt) && de > dt ? pad(de.getHours()) + ':' + pad(de.getMinutes()) : '', ty: ['class', 'task', 'reminder'].includes(g('CATEGORIES').toLowerCase()) ? g('CATEGORIES').toLowerCase() : rep ? 'class' : 'reminder', rep: rep ? 1 : 0}); have.add(uid); n++;
     if (EV.length > 1500) break;
   }
   saveEv(); return n;
@@ -371,7 +375,7 @@ function home() {
      subjRow('4U', 1) + subjRow('3U', 1) + subjRow('2U', 1) + subjRow('CHEM') + subjRow('PHYS') + subjRow('ENG') +
    '</div></section><section class="panel"><div class="cal-h"><button class="ib" id="cp" aria-label="Previous month">‹</button><h2>' + esc(mon) + '</h2><button class="ib" id="cn" aria-label="Next month">›</button></div><div class="cal">' + cal + '</div>' + dayList() +
    '<div class="tiny"><button type="button" id="add-ev" aria-expanded="false">+ event</button><label for="ics-in" title="Load a calendar file (.ics), e.g. exported from Apple Calendar">+ import calendar</label><input type="file" id="ics-in" accept=".ics,text/calendar" hidden><span id="ics-msg"></span></div>' +
-   '<form class="evf" id="evf" hidden><input class="fld" type="text" id="ev-t" placeholder="event on ' + esc(fmtDay(selDay)) + '" aria-label="Event name" required><input class="fld" type="time" id="ev-tm" aria-label="Time (optional)">' +
+   '<form class="evf" id="evf" hidden><input class="fld" type="text" id="ev-t" placeholder="event on ' + esc(fmtDay(selDay)) + '" aria-label="Event name" required><input class="fld" type="time" id="ev-tm" aria-label="Start time (optional)"><span class="to">to</span><input class="fld" type="time" id="ev-te" aria-label="End time (optional)">' +
    '<select class="fld" id="ev-ty" aria-label="Type"><option value="class">class</option><option value="task">task</option><option value="reminder">reminder</option></select><label class="rep"><input type="checkbox" id="ev-rep"> weekly</label><button class="chip" type="submit">add</button></form>' +
    '<div class="stats">' + stats().map(([v, l]) => '<div class="stat"><b>' + v + '</b><span>' + l + '</span></div>').join('') + '</div></section></div>' +
    '<section class="panel" style="margin-top:18px"><h2>ticked off · ' + hy[0] + '</h2><div class="heat-wrap"><div class="heat" style="grid-template-columns:auto repeat(' + hy[1] + ',minmax(0,1fr))">' + hy[2] + '</div></div>' +
@@ -383,7 +387,7 @@ function home() {
   const evf = document.getElementById('evf'), addB = document.getElementById('add-ev');
   addB.onclick = () => { evf.hidden = !evf.hidden; addB.setAttribute('aria-expanded', !evf.hidden); if (!evf.hidden) document.getElementById('ev-t').focus(); };
   evf.onsubmit = ev => { ev.preventDefault(); const t = document.getElementById('ev-t').value.trim(); if (!t) return;
-    EV.push({id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t, d: selDay, tm: document.getElementById('ev-tm').value, ty: document.getElementById('ev-ty').value, rep: document.getElementById('ev-rep').checked ? 1 : 0});
+    EV.push({id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t, d: selDay, tm: document.getElementById('ev-tm').value, te: document.getElementById('ev-tm').value && document.getElementById('ev-te').value > document.getElementById('ev-tm').value ? document.getElementById('ev-te').value : '', ty: document.getElementById('ev-ty').value, rep: document.getElementById('ev-rep').checked ? 1 : 0});
     saveEv(); const y = scrollY; home(); scrollTo(0, y); };
   app.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { EV = EV.filter(e => e.id !== b.dataset.ex); saveEv(); const y = scrollY; home(); scrollTo(0, y); });
   document.getElementById('ics-in').onchange = async ev => { const f = ev.target.files[0]; if (!f) return; try { const n = fromICS(await f.text()); const y = scrollY; home(); scrollTo(0, y);
@@ -552,9 +556,33 @@ app.addEventListener('click', e => {
   const um = e.target.closest('[data-unmark]');
   if (um) { delete MK[um.dataset.unmark]; saveMk(); const f = um.closest('.mk'), b = f.previousElementSibling.querySelector('[data-mark]'); b.outerHTML = mkBtn(um.dataset.unmark); f.remove(); if (location.hash === '#marks') marksPage(); }
 });
+
+// ---- ascii fireworks for marks of 90% and above ----
+const fireworks = pct => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const big = pct >= 100, n = big ? 6 : pct >= 95 ? 3 : 1;
+  const cv = document.createElement('canvas'); cv.className = 'fw'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
+  const ctx = cv.getContext('2d'), dpr = devicePixelRatio || 1; let W, H;
+  const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }; size();
+  const bg = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number), light = (bg[0] + bg[1] + bg[2]) / 3 > 128;
+  const col = () => `hsl(${Math.random() * 360 | 0} ${80 + Math.random() * 20 | 0}% ${light ? 38 + Math.random() * 10 : 60 + Math.random() * 12 | 0}%)`;
+  const CH = 'oO@*+xX•'; let rockets = [], sparks = [], trail = [];
+  for (let i = 0; i < n; i++) setTimeout(() => rockets.push({x: W * (.15 + .7 * Math.random()), y: H + 10, vy: -Math.sqrt(2 * .06 * H * (.55 + Math.random() * .25)), c: col(), t: 0}), i * (big ? 220 : 320));
+  const burst = r => { const k = (big ? 34 : 26) + Math.random() * 10 | 0; for (let i = 0; i < k; i++) { const a = Math.PI * 2 * i / k + Math.random() * .2, v = 1.2 + Math.random() * 2.2;
+    sparks.push({x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, ch: CH[Math.random() * CH.length | 0], c: col(), life: 1, fade: .0055 + Math.random() * .005}); } };
+  const step = () => { ctx.clearRect(0, 0, W, H); ctx.font = '16px "JetBrains Mono", ui-monospace, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    trail = trail.filter(d => (d.a -= .02) > 0); trail.forEach(d => { ctx.globalAlpha = d.a; ctx.fillStyle = light ? '#999' : '#888'; ctx.fillText('.', d.x, d.y); });
+    rockets = rockets.filter(r => { r.y += r.vy; r.vy += .06; if (r.t++ % 2 === 0) trail.push({x: r.x, y: r.y + 8, a: .7}); ctx.globalAlpha = 1; ctx.fillStyle = r.c; ctx.fillText('|', r.x, r.y);
+      if (r.vy > -1) { burst(r); return false; } return true; });
+    sparks = sparks.filter(p => { p.x += p.vx; p.y += p.vy; p.vx *= .988; p.vy = p.vy * .988 + .022; p.life -= p.fade; if (Math.random() < .3) trail.push({x: p.x, y: p.y, a: .35 * p.life});
+      ctx.globalAlpha = Math.max(p.life, 0); ctx.fillStyle = p.c; ctx.fillText(p.ch, p.x, p.y); return p.life > 0; });
+    ctx.globalAlpha = 1;
+    if (rockets.length || sparks.length || trail.length || performance.now() - t0 < n * 400) requestAnimationFrame(step); else cv.remove(); };
+  const t0 = performance.now(); requestAnimationFrame(step);
+};
 const saveMark = f => {
   const sc = parseFloat(f.querySelector('[name=s]').value), o = parseFloat(f.querySelector('[name=o]').value); if (!(o > 0) || !(sc >= 0)) { f.querySelector('[name=s]').focus(); return; }
-  const u = f.dataset.u; MK[u] = {s: sc, o, d: (MK[u] && MK[u].d) || Date.now()}; saveMk();
+  const u = f.dataset.u; MK[u] = {s: sc, o, d: (MK[u] && MK[u].d) || Date.now()}; saveMk(); if (sc / o >= .9) fireworks(sc / o * 100);
   if (!done[u]) { toggle(u, true); const cb = f.previousElementSibling.querySelector('input[type=checkbox]'); if (cb) cb.checked = true; f.previousElementSibling.classList.add('done'); if (typeof window.__nkmCount === 'function') window.__nkmCount(); }
   f.previousElementSibling.querySelector('[data-mark]').outerHTML = mkBtn(u); f.remove(); if (location.hash === '#marks') marksPage(); };
 app.addEventListener('click', e => { const b = e.target.closest('[data-savemk]'); if (b) saveMark(b.closest('.mk')); });
