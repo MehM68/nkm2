@@ -127,6 +127,7 @@ main{padding:10px 0 60px}
 .dl{list-style:none;margin:10px 0 0;padding:0;font-size:13px}
 .dl li{display:grid;grid-template-columns:auto minmax(0,1fr) 36px;gap:10px;align-items:center;border-bottom:1px dashed var(--line)}
 .dl .x{min-height:30px}
+.dl .exm{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mute);padding:0 0 8px}.dl .exm[hidden]{display:none}.dl .exm .chip{min-height:30px;padding:3px 10px;font-size:13px}
 .cal .d.l1{background:var(--g1)}.cal .d.l2{background:var(--g2)}.cal .d.l3{background:var(--g3);color:#fff}.cal .d.l4{background:var(--g4);color:#fff}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
 @media(max-width:420px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -311,7 +312,7 @@ const EKEY = 'nkm2.events';
 let EV = []; try { EV = JSON.parse(localStorage.getItem(EKEY) || '[]') || []; } catch (e) { EV = []; }
 const saveEv = () => { try { localStorage.setItem(EKEY, JSON.stringify(EV)); } catch (e) {} };
 const pk = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
-const evOn = k => EV.filter(e => e.d === k || (e.rep && k > e.d && pk(k).getDay() === pk(e.d).getDay())).sort((a, b) => (a.tm || '99').localeCompare(b.tm || '99'));
+const evOn = k => EV.filter(e => e.d === k || (e.rep && k > e.d && (!e.un || k <= e.un) && !(e.sk || []).includes(k) && pk(k).getDay() === pk(e.d).getDay())).sort((a, b) => (a.tm || '99').localeCompare(b.tm || '99'));
 const fmtDay = k => pk(k).toLocaleDateString('en-AU', {weekday: 'long', day: 'numeric', month: 'long'}).toLowerCase();
 let selDay = dkey(new Date());
 function calendar() {
@@ -326,7 +327,7 @@ function calendar() {
 }
 function dayList() {
   const ev = evOn(selDay); if (!ev.length) return '';
-  return '<ul class="dl">' + ev.map(e => '<li><span class="ty"><i class="t-' + e.ty + '"></i>' + esc(e.tm ? e.tm + (e.te ? '–' + e.te : '') : 'all day') + '</span><span>' + esc(e.t) + '</span><button class="x" data-ex="' + esc(e.id) + '" aria-label="Remove ' + esc(e.t) + '">×</button></li>').join('') + '</ul>';
+  return '<ul class="dl">' + ev.map(e => '<li><span class="ty"><i class="t-' + e.ty + '"></i>' + esc(e.tm ? e.tm + (e.te ? '–' + e.te : '') : 'all day') + '</span><span>' + esc(e.t) + '</span><button class="x" data-ex="' + esc(e.id) + '" data-rep="' + (e.rep ? 1 : 0) + '" aria-label="Remove ' + esc(e.t) + '">×</button>' + (e.rep ? '<div class="exm" hidden>remove <button class="chip" data-exo="one">this one</button><button class="chip" data-exo="after">this and following</button><button class="chip" data-exo="all">all repeats</button></div>' : '') + '</li>').join('') + '</ul>';
 }
 // ---- apple calendar (.ics) ----
 function fromICS(txt) {
@@ -338,9 +339,9 @@ function fromICS(txt) {
     const m = ds.match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)\d*(Z)?)?/); if (!m || !sum || have.has(uid)) continue;
     let dt = m[4] ? (m[6] ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5])) : new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5])) : new Date(+m[1], m[2] - 1, +m[3]);
     const me = g('DTEND').match(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)\d*(Z)?/), de = me ? (me[6] ? new Date(Date.UTC(+me[1], me[2] - 1, +me[3], +me[4], +me[5])) : new Date(+me[1], me[2] - 1, +me[3], +me[4], +me[5])) : null;
-    const rep = /FREQ=WEEKLY/.test(rr) && !/INTERVAL=[2-9]/.test(rr);
+    const rep = /FREQ=WEEKLY/.test(rr) && !/INTERVAL=[2-9]/.test(rr), mu = rr.match(/UNTIL=(\d{4})(\d\d)(\d\d)/), un = mu ? mu[1] + '-' + mu[2] + '-' + mu[3] : '';
     if (!rep && dt < cut) continue;
-    EV.push({id: uid, t: sum.slice(0, 120), d: dkey(dt), tm: m[4] ? pad(dt.getHours()) + ':' + pad(dt.getMinutes()) : '', te: m[4] && de && dkey(de) === dkey(dt) && de > dt ? pad(de.getHours()) + ':' + pad(de.getMinutes()) : '', ty: ['class', 'task', 'reminder'].includes(g('CATEGORIES').toLowerCase()) ? g('CATEGORIES').toLowerCase() : rep ? 'class' : 'reminder', rep: rep ? 1 : 0}); have.add(uid); n++;
+    EV.push({id: uid, t: sum.slice(0, 120), d: dkey(dt), tm: m[4] ? pad(dt.getHours()) + ':' + pad(dt.getMinutes()) : '', te: m[4] && de && dkey(de) === dkey(dt) && de > dt ? pad(de.getHours()) + ':' + pad(de.getMinutes()) : '', ty: ['class', 'task', 'reminder'].includes(g('CATEGORIES').toLowerCase()) ? g('CATEGORIES').toLowerCase() : rep ? 'class' : 'reminder', rep: rep ? 1 : 0, ...(rep && un ? {un} : {})}); have.add(uid); n++;
     if (EV.length > 1500) break;
   }
   saveEv(); return n;
@@ -389,7 +390,17 @@ function home() {
   evf.onsubmit = ev => { ev.preventDefault(); const t = document.getElementById('ev-t').value.trim(); if (!t) return;
     EV.push({id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t, d: selDay, tm: document.getElementById('ev-tm').value, te: document.getElementById('ev-tm').value && document.getElementById('ev-te').value > document.getElementById('ev-tm').value ? document.getElementById('ev-te').value : '', ty: document.getElementById('ev-ty').value, rep: document.getElementById('ev-rep').checked ? 1 : 0});
     saveEv(); const y = scrollY; home(); scrollTo(0, y); };
-  app.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { EV = EV.filter(e => e.id !== b.dataset.ex); saveEv(); const y = scrollY; home(); scrollTo(0, y); });
+  const reDraw = () => { saveEv(); const y = scrollY; home(); scrollTo(0, y); };
+  app.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => {
+    if (b.dataset.rep !== '1') { EV = EV.filter(e => e.id !== b.dataset.ex); return reDraw(); }
+    const m = b.parentElement.querySelector('.exm'); m.hidden = !m.hidden; });
+  app.querySelectorAll('[data-exo]').forEach(b => b.onclick = () => {
+    const id = b.closest('li').querySelector('[data-ex]').dataset.ex, e = EV.find(x => x.id === id); if (!e) return; const k = selDay, how = b.dataset.exo;
+    if (how === 'all' || (how === 'after' && k <= e.d)) EV = EV.filter(x => x.id !== id);
+    else if (how === 'after') { const p = pk(k); p.setDate(p.getDate() - 1); e.un = dkey(p); }
+    else if (k === e.d) { const p = pk(k); do { p.setDate(p.getDate() + 7); } while ((e.sk || []).includes(dkey(p))); if (e.un && dkey(p) > e.un) EV = EV.filter(x => x.id !== id); else { e.d = dkey(p); e.sk = (e.sk || []).filter(x => x > e.d); } }
+    else e.sk = [...(e.sk || []), k];
+    reDraw(); });
   document.getElementById('ics-in').onchange = async ev => { const f = ev.target.files[0]; if (!f) return; try { const n = fromICS(await f.text()); const y = scrollY; home(); scrollTo(0, y);
     document.getElementById('ics-msg').textContent = n ? 'added ' + n : 'nothing new'; } catch (e) { document.getElementById('ics-msg').textContent = 'could not read that file'; } };
   document.getElementById('cp').onclick = () => { calOff--; home(); };
