@@ -76,7 +76,7 @@ h2{font-size:15px;font-weight:600;margin:0 0 12px}
     <div class="clock"><b id="clk-t">&nbsp;</b><span id="clk-d"></span><span id="wx" class="wx"></span></div>
   </div>
 </header>
-<div class="wrap topbar"><nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav><div class="tlinks"><a href="#starred">★ starred</a><a href="#marks">marks</a><a href="#done">done</a><button class="mode" id="mode" type="button" aria-label="Switch between light and dark">◐ dark</button></div></div>
+<div class="wrap topbar"><nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav><div class="tlinks"><a href="#starred">★ starred</a><a href="#marks">marks</a><a href="#done">done</a><a href="https://app.notion.com/p/435aea1a50d581d4ae4bfb593e33bd6f" target="_blank" rel="noopener" title="Question bank in Notion">question bank ↗</a><button class="mode" id="mode" type="button" aria-label="Switch between light and dark">◐ dark</button></div></div>
 
 <style>
 main{padding:10px 0 60px}
@@ -136,12 +136,19 @@ main{padding:10px 0 60px}
 .heat-wrap{overflow-x:auto;padding-bottom:4px}
 .heat{display:grid;gap:3px;width:100%;min-width:640px;--h0:light-dark(#c9c6bf,#363b2f);--h1:light-dark(#a9bd84,#3d5229);--h2:light-dark(#83a05a,#567340);--h3:light-dark(#647f3e,#789a55);--h4:light-dark(#465d29,#a6c27f)}
 .heat i{aspect-ratio:1;border-radius:2px;background:var(--h0)}
+#yr{position:relative}
+.tip{position:absolute;z-index:5;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:12px;line-height:1.5;width:240px;color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.tip b{font-weight:700}.tip ul{margin:3px 0 0;padding-left:15px}.tip .mute{color:var(--mute)}
+.heat-f{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px}
+.rfl,.eve{font:inherit;font-size:13px;background:none;border:0;padding:4px 0;color:var(--mute);cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.rfl:hover,.eve:hover{color:var(--ink)}
+.eve{display:block;width:100%;text-align:left;margin:0 0 12px;padding:8px 0;border-bottom:1px dashed var(--line);text-decoration:none}
+.rff{display:grid;gap:8px;margin-top:12px;max-width:520px}.rff[hidden]{display:none}.rq{font-size:13px;color:var(--mute)}
+.rff .rdots{display:flex;gap:6px}.rff .rdots .chip{min-width:36px;min-height:34px}.rff .rdots .chip.on{background:var(--g2);color:var(--ink)}
+.rff .fld{font-size:14px;min-height:36px;padding:5px 8px}.rbar{display:flex;gap:10px;align-items:center}.rerr{font-size:13px;color:var(--red)}
 .heat i.l1{background:var(--h1)}.heat i.l2{background:var(--h2)}.heat i.l3{background:var(--h3)}.heat i.l4{background:var(--h4)}
 .heat i.fut{opacity:.55}.heat i.now{outline:2px solid var(--ink);outline-offset:1px}
 .heat .hm{font-size:11px;color:var(--mute);white-space:nowrap;align-self:end;padding-bottom:2px}
 .heat .hw{font-size:11px;color:var(--mute);line-height:1;align-self:center;padding-right:6px}
-.heat i{border-radius:2px;background:var(--g0)}
-.heat i.l1{background:var(--g1)}.heat i.l2{background:var(--g2)}.heat i.l3{background:var(--g3)}.heat i.l4{background:var(--g4)}
 .legend{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--mute);margin-top:8px}
 .legend i{width:11px;height:11px;border-radius:2px;display:inline-block}
 .heat-l .a{background:light-dark(#c9c6bf,#363b2f)}.heat-l .b{background:light-dark(#a9bd84,#3d5229)}.heat-l .c{background:light-dark(#83a05a,#567340)}.heat-l .d{background:light-dark(#647f3e,#789a55)}.heat-l .e{background:light-dark(#465d29,#a6c27f)}
@@ -260,6 +267,11 @@ const saveMk = () => { try { localStorage.setItem('nkm2.marks', JSON.stringify(M
 const pct = m => Math.round(100 * m.s / m.o);
 const isDone = it => !!done[it.u];
 const toggle = (u, on) => { if (on) done[u] = Date.now(); else delete done[u]; save(); };
+const RKEY = 'nkm2.refl';
+let RF = {}; try { RF = JSON.parse(localStorage.getItem(RKEY) || '{}') || {}; } catch (e) { RF = {}; }
+const saveRf = () => { try { localStorage.setItem(RKEY, JSON.stringify(RF)); } catch (e) {} };
+const dayScore = (k, pd) => (pd[k] || 0) + (RF[k] ? (RF[k].h || 0) * .8 + (RF[k].r || 0) * .6 : 0);
+const lvlS = x => x >= 7 ? 4 : x >= 4.5 ? 3 : x >= 2.5 ? 2 : x > 0 ? 1 : 0;
 const perDay = () => { const m = {}; for (const ts of Object.values(done)) { const k = dkey(new Date(ts)); m[k] = (m[k] || 0) + 1; } return m; };
 const lvl = n => n >= 6 ? 4 : n >= 4 ? 3 : n >= 2 ? 2 : n >= 1 ? 1 : 0;
 const prog = list => { let d = 0; for (const it of list) if (done[it.u]) d++; return [d, list.length]; };
@@ -322,7 +334,7 @@ function calendar() {
   for (let i = 0; i < first; i++) h += '<span></span>';
   for (let d = 1; d <= days; d++) { const k = dkey(new Date(m.getFullYear(), m.getMonth(), d)), c = pd[k] || 0, ev = evOn(k);
     const dots = ev.slice(0, 4).map(e => '<i class="t-' + e.ty + '"></i>').join('');
-    h += '<button type="button" class="d l' + lvl(c) + (k === today ? ' today' : '') + (k === selDay ? ' sel' : '') + '" data-k="' + k + '" title="' + k + ': ' + c + ' ticked off' + (ev.length ? ', ' + ev.length + ' planned' : '') + '">' + d + (dots ? '<span class="dots">' + dots + '</span>' : '') + '</button>'; }
+    h += '<button type="button" class="d l' + lvlS(dayScore(k, pd)) + (k === today ? ' today' : '') + (k === selDay ? ' sel' : '') + '" data-k="' + k + '" title="' + k + ': ' + c + ' ticked off' + (ev.length ? ', ' + ev.length + ' planned' : '') + '">' + d + (dots ? '<span class="dots">' + dots + '</span>' : '') + '</button>'; }
   return [m.toLocaleDateString('en-AU', {month: 'long', year: 'numeric'}).toLowerCase(), h];
 }
 function dayList() {
@@ -355,7 +367,7 @@ function heat() {
   for (let m = 0; m < 12; m++) { const d = new Date(yr, m, 1), idx = off + Math.round((d - jan1) / 864e5);
     h += '<span class="hm" style="grid-row:1;grid-column:' + (Math.floor(idx / 7) + 2) + '">' + d.toLocaleDateString('en-AU', {month: 'short'}).toLowerCase() + '</span>'; }
   for (let i = 0; i < days; i++) { const d = new Date(yr, 0, 1 + i), k = dkey(d), c = pd[k] || 0, idx = off + i;
-    h += '<i class="l' + lvl(c) + (k === today ? ' now' : '') + (k > today ? ' fut' : '') + '" style="grid-row:' + (idx % 7 + 2) + ';grid-column:' + (Math.floor(idx / 7) + 2) + '" title="' + k + ': ' + c + ' ticked off"></i>'; }
+    h += '<i class="l' + lvlS(dayScore(k, pd)) + (k === today ? ' now' : '') + (k > today ? ' fut' : '') + '" style="grid-row:' + (idx % 7 + 2) + ';grid-column:' + (Math.floor(idx / 7) + 2) + '" data-k="' + k + '"></i>'; }
   return [yr, weeks, h];
 }
 function stats() {
@@ -364,12 +376,28 @@ function stats() {
   for (let i = 0; ; i++) { const d = new Date(now); d.setDate(d.getDate() - i); if (pd[dkey(d)]) streak++; else if (i > 0) break; if (i > 400) break; }
   return [[Object.keys(done).length, 'ticked off'], [week, 'this week'], [streak, 'day streak'], [ITEMS.length, 'files']];
 }
+function reflForm() {
+  const r = RF[dkey(new Date())] || {};
+  return '<form class="rff" id="rff" hidden><div class="rq">how productive was today?</div><div class="rdots" id="rdots">' + [1, 2, 3, 4, 5].map(n => '<button type="button" class="chip' + (n <= (r.r || 0) ? ' on' : '') + '" data-r="' + n + '" aria-label="productivity ' + n + ' of 5">' + n + '</button>').join('') + '</div>' +
+    '<label class="rq" for="rh">hours studied</label><input class="fld" id="rh" type="number" min="0" max="16" step="0.5" placeholder="3" value="' + (r.h ?? '') + '">' +
+    '<label class="rq" for="rn">what did you get done?</label><input class="fld" id="rn" type="text" maxlength="200" placeholder="mod 7 notes, half of the 2021 ext 2 paper" value="' + esc(r.n || '') + '">' +
+    '<div class="rbar"><button class="chip" type="submit">save reflection</button><span class="rerr" id="rerr" role="status"></span></div></form>';
+}
+function heatTip(k) {
+  const pd = perDay(), r = RF[k], ticks = Object.entries(done).filter(([u, ts]) => dkey(new Date(ts)) === k).map(([u]) => byUd.get(u)).filter(Boolean);
+  const d = pk(k).toLocaleDateString('en-AU', {weekday: 'short', day: 'numeric', month: 'short'}).toLowerCase();
+  let h = '<div><b>' + esc(d) + '</b> <span class="mute">· level ' + lvlS(dayScore(k, pd)) + '</span></div>';
+  if (r) h += '<div>' + '●'.repeat(r.r) + '<span class="mute">' + '○'.repeat(5 - r.r) + '</span> · ' + r.h + 'h</div>' + (r.n ? '<div class="mute">"' + esc(r.n) + '"</div>' : '');
+  if (ticks.length) h += '<div>ticked off ' + ticks.length + ':</div><ul>' + ticks.slice(0, 6).map(it => '<li>' + esc(it.t) + '</li>').join('') + (ticks.length > 6 ? '<li class="mute">+' + (ticks.length - 6) + ' more</li>' : '') + '</ul>';
+  if (!r && !ticks.length) h += '<div class="mute">' + (k > dkey(new Date()) ? 'still to come' : 'rest day') + '</div>';
+  return h;
+}
 function home() {
   setCrumbs([]); window.__nkmCount = null;
   const [mon, cal] = calendar(), hy = heat();
   const rec = Object.entries(done).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([u, ts]) => { const it = byUd.get(u);
     return it ? '<li><a href="' + url(it.u) + '" target="_blank" rel="noopener">' + esc(it.t) + '</a><span>' + esc(SUBJ[it.s].short) + ' · ' + new Date(ts).toLocaleDateString('en-AU', {day: 'numeric', month: 'short'}) + '</span></li>' : ''; }).join('');
-  app.innerHTML =
+  app.innerHTML = (new Date().getHours() >= 18 && !RF[dkey(new Date())] ? '<button type="button" class="eve" id="eve">how was today? reflect →</button>' : '') +
    '<div class="tools"><input class="search" id="q" type="search" placeholder="search everything… e.g. ruse 2019 trial" aria-label="Search everything"></div><div id="res"></div>' +
    '<div class="dash"><section class="panel"><h2>dashboard</h2><div class="subj">' +
      '<a class="srow" style="--sc:var(--c4u)" href="#maths"><span class="nm">Maths</span><span class="ct">' + prog([...bySubj['4U'], ...bySubj['3U'], ...bySubj['2U']]).join(' / ') + '</span></a>' +
@@ -379,8 +407,8 @@ function home() {
    '<form class="evf" id="evf" hidden><input class="fld" type="text" id="ev-t" placeholder="event on ' + esc(fmtDay(selDay)) + '" aria-label="Event name" required><input class="fld" type="time" id="ev-tm" aria-label="Start time (optional)"><span class="to">to</span><input class="fld" type="time" id="ev-te" aria-label="End time (optional)">' +
    '<select class="fld" id="ev-ty" aria-label="Type"><option value="class">class</option><option value="task">task</option><option value="reminder">reminder</option></select><label class="rep"><input type="checkbox" id="ev-rep"> weekly</label><button class="chip" type="submit">add</button></form>' +
    '<div class="stats">' + stats().map(([v, l]) => '<div class="stat"><b>' + v + '</b><span>' + l + '</span></div>').join('') + '</div></section></div>' +
-   '<section class="panel" style="margin-top:18px"><h2>ticked off · ' + hy[0] + '</h2><div class="heat-wrap"><div class="heat" style="grid-template-columns:auto repeat(' + hy[1] + ',minmax(0,1fr))">' + hy[2] + '</div></div>' +
-   '<div class="legend heat-l">less <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><i class="e"></i> more</div></section>' +
+   '<section class="panel" id="yr" style="margin-top:18px"><h2>your year · ' + hy[0] + '</h2><div class="heat-wrap" id="hw"><div class="heat" style="grid-template-columns:auto repeat(' + hy[1] + ',minmax(0,1fr))">' + hy[2] + '</div>' +
+   '</div><div class="tip" id="htip" hidden></div><div class="heat-f"><button type="button" class="rfl" id="rfl" aria-expanded="false">' + (RF[dkey(new Date())] ? 'edit today\'s reflection' : 'reflect on today') + ' →</button><div class="legend heat-l">less <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><i class="e"></i> more</div></div>' + reflForm() + '</section>' +
    '<div class="dash" style="margin-top:18px"><section class="panel"><div class="ph"><h2>recently ticked off</h2>' + (rec ? '<a href="#done">see all ' + Object.keys(done).length + ' ›</a>' : '') + '</div>' + (rec ? '<ul class="recent">' + rec + '</ul>' : '<p class="mute" style="margin:0">tick the box beside anything and it shows up here, on the calendar and in the heat map.</p>') + '</section>' +
    '<section class="panel sync"><h2>progress</h2><p class="mute" style="margin:0 0 10px;font-size:14px">saved in this browser. copy it to move your ticks to another device.</p>' +
    '<details><summary>copy or load progress</summary><p><button class="chip" id="cpy">copy progress</button> <span id="cpm" class="mute"></span></p><textarea id="imp" placeholder="paste copied progress here"></textarea><p><button class="chip" id="ld">load pasted progress</button></p></details></section></div>';
@@ -405,6 +433,24 @@ function home() {
     document.getElementById('ics-msg').textContent = n ? 'added ' + n : 'nothing new'; } catch (e) { document.getElementById('ics-msg').textContent = 'could not read that file'; } };
   document.getElementById('cp').onclick = () => { calOff--; home(); };
   document.getElementById('cn').onclick = () => { calOff++; home(); };
+  const hw = document.getElementById('hw'), tipE = document.getElementById('htip'), rff = document.getElementById('rff'), rfl = document.getElementById('rfl');
+  const yrE = document.getElementById('yr');
+  const showTip = t => { tipE.innerHTML = heatTip(t.dataset.k); tipE.hidden = false; const r = yrE.getBoundingClientRect(), tr = t.getBoundingClientRect();
+    let L = tr.left - r.left + 18; if (L + 250 > r.width) L = tr.left - r.left - 250; tipE.style.left = Math.max(4, L) + 'px'; const up = tr.top - r.top - tipE.offsetHeight - 6; tipE.style.top = (up > 0 ? up : tr.bottom - r.top + 6) + 'px'; };
+  hw.addEventListener('mouseover', e => { const t = e.target.closest('.heat i[data-k]'); if (t) showTip(t); });
+  hw.addEventListener('click', e => { const t = e.target.closest('.heat i[data-k]'); if (t) showTip(t); else tipE.hidden = true; });
+  hw.addEventListener('mouseleave', () => { tipE.hidden = true; });
+  const openRf = () => { rff.hidden = false; rfl.setAttribute('aria-expanded', 'true'); };
+  rfl.onclick = () => { rff.hidden = !rff.hidden; rfl.setAttribute('aria-expanded', !rff.hidden); };
+  const eve = document.getElementById('eve'); if (eve) eve.onclick = () => { openRf(); document.getElementById('yr').scrollIntoView({behavior: 'smooth', block: 'center'}); };
+  let rr = (RF[dkey(new Date())] || {}).r || 0; const rerr = document.getElementById('rerr');
+  document.querySelectorAll('#rdots [data-r]').forEach(b => b.onclick = () => { rr = +b.dataset.r; document.querySelectorAll('#rdots [data-r]').forEach(c => c.classList.toggle('on', +c.dataset.r <= rr)); rerr.textContent = ''; });
+  ['rh', 'rn'].forEach(id => document.getElementById(id).oninput = () => { rerr.textContent = ''; });
+  rff.onsubmit = ev => { ev.preventDefault(); const hv = document.getElementById('rh').value, h = parseFloat(hv);
+    if (!rr) { rerr.textContent = 'pick how productive today was first'; return; }
+    if (hv === '' || isNaN(h) || h < 0 || h > 16) { rerr.textContent = 'enter hours between 0 and 16'; return; }
+    RF[dkey(new Date())] = {r: rr, h: Math.round(h * 2) / 2, n: document.getElementById('rn').value.trim().slice(0, 200)}; saveRf();
+    const y = scrollY; home(); scrollTo(0, y); };
   document.getElementById('cpy').onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(done)); document.getElementById('cpm').textContent = 'copied'; } catch (e) { document.getElementById('imp').value = JSON.stringify(done); document.getElementById('cpm').textContent = 'copy it from the box below'; } };
   document.getElementById('ld').onclick = () => { try { const o = JSON.parse(document.getElementById('imp').value); Object.assign(done, o); save(); home(); } catch (e) { document.getElementById('cpm').textContent = 'that text is not valid progress'; } };
   const q = document.getElementById('q'), res = document.getElementById('res');
